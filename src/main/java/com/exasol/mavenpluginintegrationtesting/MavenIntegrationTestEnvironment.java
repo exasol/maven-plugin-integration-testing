@@ -42,7 +42,11 @@ public class MavenIntegrationTestEnvironment {
         printDebuggerWarning();
     }
 
-    /** @return a builder for the test environment */
+    /**
+     * Create a builder for a Maven integration test environment.
+     *
+     * @return a builder for the test environment
+     */
     public static MavenIntegrationTestEnvironmentBuilder builder() {
         return new MavenIntegrationTestEnvironmentBuilder();
     }

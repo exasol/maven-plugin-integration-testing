@@ -62,7 +62,11 @@ public final class MavenIntegrationTestEnvironmentBuilder {
         return this;
     }
 
-    /** @return the configured test environment */
+    /**
+     * Create the configured Maven integration test environment.
+     *
+     * @return the configured test environment
+     */
     public MavenIntegrationTestEnvironment build() {
         return new MavenIntegrationTestEnvironment(distribution == null ? mavenHome : installDistribution());
     }
