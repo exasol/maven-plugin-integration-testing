@@ -18,6 +18,8 @@
         <dependency>
             <groupId>org.apache.maven.shared</groupId>
             <artifactId>maven-verifier</artifactId>
+            <!-- Version 2.0.0 contains breaking changes, but this is deprecated anyway.
+                 Migration to Maven Executor will be done in https://github.com/exasol/maven-plugin-integration-testing/issues/21 -->
             <version>1.8.0</version>
             <exclusions>
                 <exclusion>
