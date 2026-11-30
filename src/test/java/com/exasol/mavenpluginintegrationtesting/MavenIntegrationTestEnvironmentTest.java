@@ -19,76 +19,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class MavenIntegrationTestEnvironmentTest {
 
-    @ParameterizedTest
-    @ValueSource(strings = { "4.0.0-rc-7", "4.0.0-beta-5", "4.0.0-alpha-13" })
-    void acceptsPrereleaseMavenVersions(final String version) {
-        final var builder = MavenIntegrationTestEnvironment.builder();
-        assertSame(builder, builder.mavenVersion(version, "0".repeat(64)));
-    }
-
-    @Test
-    void rejectsInvalidDownloadChecksum() {
-        final var url = java.net.URI.create("https://example.org/maven.zip");
-        final var builder = MavenIntegrationTestEnvironment.builder();
-        final var exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, "invalid"));
-        assertEquals("Maven distribution SHA-256 checksum must contain exactly 64 hexadecimal characters", exception.getMessage());
-    }
-
-    @Test
-    void rejectsNullDownloadChecksum() {
-        final var url = java.net.URI.create("https://example.org/maven.zip");
-        final var builder = MavenIntegrationTestEnvironment.builder();
-        final var exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, null));
-        assertEquals("Maven distribution SHA-256 checksum must not be null", exception.getMessage());
-    }
-
-    @Test
-    void rejectsRelativeDownloadUrl() {
-        final var url = java.net.URI.create("maven.zip");
-        final var builder = MavenIntegrationTestEnvironment.builder();
-        final String checksum = "0".repeat(64);
-        final var exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, checksum));
-        assertEquals("Maven distribution URL must be absolute: maven.zip", exception.getMessage());
-    }
-
-    @Test
-    void rejectsNullDownloadUrl() {
-        final var builder = MavenIntegrationTestEnvironment.builder();
-        final String checksum = "0".repeat(64);
-        final var exception = assertThrows(NullPointerException.class, () -> builder.mavenDownload(null, checksum));
-        assertEquals("Distribution URL must not be null", exception.getMessage());
-    }
-
-    @Test
-    void rejectsDownloadWhenMavenHomeIsConfigured(@TempDir final Path tempDir) {
-        final var url = java.net.URI.create("https://example.org/maven.zip");
-        final var homeBuilder = MavenIntegrationTestEnvironment.builder().mavenHome(tempDir);
-        final String checksum = "0".repeat(64);
-        assertThrows(IllegalStateException.class, () -> homeBuilder.mavenDownload(url, checksum));
-    }
-
-    @Test
-    void rejectsMavenHomeWhenDownloadIsConfigured(@TempDir final Path tempDir) {
-        final var url = java.net.URI.create("https://example.org/maven.zip");
-        final var downloadBuilder = MavenIntegrationTestEnvironment.builder().mavenDownload(url, "0".repeat(64));
-        assertThrows(IllegalStateException.class, () -> downloadBuilder.mavenHome(tempDir));
-    }
-
-    @Test
-    void rejectsInvalidLongMavenVersion() {
-        final var builder = MavenIntegrationTestEnvironment.builder();
-        final String version = "1.".repeat(10000) + "invalid";
-        final String checksum = "0".repeat(64);
-        assertThrows(IllegalArgumentException.class, () -> builder.mavenVersion(version, checksum));
-    }
-
-    @Test
-    void usesConfiguredMavenHome(@TempDir final Path tempDir) {
-        final Path home = tempDir.resolve("maven");
-        final var environment = MavenIntegrationTestEnvironment.builder().mavenHome(home).build();
-        assertThat(environment.getVerifier(tempDir).getExecutable(), startsWith(home.toAbsolutePath().toString()));
-    }
-
     private static final Path dummyPlugin = Path.of("src", "test", "resources", "dummy-plugin");
     private static File emptyJarFile;
     private static File dummyPluginPom;
@@ -191,6 +121,76 @@ class MavenIntegrationTestEnvironmentTest {
         final Path pluginInLocalRepo = testEnvironment.getLocalMavenRepository()
                 .resolve(Path.of("com", "example", "dummy-plugin"));
         assertPluginIsInstalled(pluginInLocalRepo);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "4.0.0-rc-7", "4.0.0-beta-5", "4.0.0-alpha-13" })
+    void acceptsPrereleaseMavenVersions(final String version) {
+        final var builder = MavenIntegrationTestEnvironment.builder();
+        assertSame(builder, builder.mavenVersion(version, "0".repeat(64)));
+    }
+
+    @Test
+    void rejectsInvalidDownloadChecksum() {
+        final var url = java.net.URI.create("https://example.org/maven.zip");
+        final var builder = MavenIntegrationTestEnvironment.builder();
+        final var exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, "invalid"));
+        assertEquals("Maven distribution SHA-256 checksum must contain exactly 64 hexadecimal characters", exception.getMessage());
+    }
+
+    @Test
+    void rejectsNullDownloadChecksum() {
+        final var url = java.net.URI.create("https://example.org/maven.zip");
+        final var builder = MavenIntegrationTestEnvironment.builder();
+        final var exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, null));
+        assertEquals("Maven distribution SHA-256 checksum must not be null", exception.getMessage());
+    }
+
+    @Test
+    void rejectsRelativeDownloadUrl() {
+        final var url = java.net.URI.create("maven.zip");
+        final var builder = MavenIntegrationTestEnvironment.builder();
+        final String checksum = "0".repeat(64);
+        final var exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, checksum));
+        assertEquals("Maven distribution URL must be absolute: maven.zip", exception.getMessage());
+    }
+
+    @Test
+    void rejectsNullDownloadUrl() {
+        final var builder = MavenIntegrationTestEnvironment.builder();
+        final String checksum = "0".repeat(64);
+        final var exception = assertThrows(NullPointerException.class, () -> builder.mavenDownload(null, checksum));
+        assertEquals("Distribution URL must not be null", exception.getMessage());
+    }
+
+    @Test
+    void rejectsDownloadWhenMavenHomeIsConfigured(@TempDir final Path tempDir) {
+        final var url = java.net.URI.create("https://example.org/maven.zip");
+        final var homeBuilder = MavenIntegrationTestEnvironment.builder().mavenHome(tempDir);
+        final String checksum = "0".repeat(64);
+        assertThrows(IllegalStateException.class, () -> homeBuilder.mavenDownload(url, checksum));
+    }
+
+    @Test
+    void rejectsMavenHomeWhenDownloadIsConfigured(@TempDir final Path tempDir) {
+        final var url = java.net.URI.create("https://example.org/maven.zip");
+        final var downloadBuilder = MavenIntegrationTestEnvironment.builder().mavenDownload(url, "0".repeat(64));
+        assertThrows(IllegalStateException.class, () -> downloadBuilder.mavenHome(tempDir));
+    }
+
+    @Test
+    void rejectsInvalidLongMavenVersion() {
+        final var builder = MavenIntegrationTestEnvironment.builder();
+        final String version = "1.".repeat(10000) + "invalid";
+        final String checksum = "0".repeat(64);
+        assertThrows(IllegalArgumentException.class, () -> builder.mavenVersion(version, checksum));
+    }
+
+    @Test
+    void usesConfiguredMavenHome(@TempDir final Path tempDir) {
+        final Path home = tempDir.resolve("maven");
+        final var environment = MavenIntegrationTestEnvironment.builder().mavenHome(home).build();
+        assertThat(environment.getVerifier(tempDir).getExecutable(), startsWith(home.toAbsolutePath().toString()));
     }
 
     private void assertPluginIsInstalled(final Path pluginInLocalRepo) {
