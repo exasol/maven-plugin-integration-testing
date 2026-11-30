@@ -17,14 +17,33 @@ import org.junit.jupiter.api.io.TempDir;
 
 class MavenIntegrationTestEnvironmentTest {
     @Test
-    void rejectsInvalidDownloadSettings(@TempDir final Path tempDir) {
+    void rejectsInvalidDownloadChecksum() {
         final var url = java.net.URI.create("https://example.org/maven.zip");
-        assertThrows(IllegalArgumentException.class,
-                () -> MavenIntegrationTestEnvironment.builder().mavenDownload(url, "invalid"));
-        assertThrows(IllegalStateException.class, () -> MavenIntegrationTestEnvironment.builder()
-                .mavenHome(tempDir).mavenDownload(url, "0".repeat(64)));
-        assertThrows(IllegalStateException.class, () -> MavenIntegrationTestEnvironment.builder()
-                .mavenDownload(url, "0".repeat(64)).mavenHome(tempDir));
+        final var builder = MavenIntegrationTestEnvironment.builder();
+        assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, "invalid"));
+    }
+
+    @Test
+    void rejectsDownloadWhenMavenHomeIsConfigured(@TempDir final Path tempDir) {
+        final var url = java.net.URI.create("https://example.org/maven.zip");
+        final var homeBuilder = MavenIntegrationTestEnvironment.builder().mavenHome(tempDir);
+        final String checksum = "0".repeat(64);
+        assertThrows(IllegalStateException.class, () -> homeBuilder.mavenDownload(url, checksum));
+    }
+
+    @Test
+    void rejectsMavenHomeWhenDownloadIsConfigured(@TempDir final Path tempDir) {
+        final var url = java.net.URI.create("https://example.org/maven.zip");
+        final var downloadBuilder = MavenIntegrationTestEnvironment.builder().mavenDownload(url, "0".repeat(64));
+        assertThrows(IllegalStateException.class, () -> downloadBuilder.mavenHome(tempDir));
+    }
+
+    @Test
+    void rejectsInvalidLongMavenVersion() {
+        final var builder = MavenIntegrationTestEnvironment.builder();
+        final String version = "1.".repeat(10000) + "invalid";
+        final String checksum = "0".repeat(64);
+        assertThrows(IllegalArgumentException.class, () -> builder.mavenVersion(version, checksum));
     }
 
     @Test

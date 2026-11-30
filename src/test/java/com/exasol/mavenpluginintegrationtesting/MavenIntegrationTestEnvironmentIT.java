@@ -25,11 +25,23 @@ class MavenIntegrationTestEnvironmentIT {
                 .mavenVersion("3.9.9", MAVEN_3_9_9_SHA256).build();
         final Verifier verifier = environment.getVerifier(tempDir);
         assertEquals("3.9.9", verifier.getMavenVersion());
+    }
+
+    @Test
+    void reusesDownloadedDistribution(@TempDir final Path tempDir) {
+        final var initial = MavenIntegrationTestEnvironment.builder()
+                .mavenVersion("3.9.9", MAVEN_3_9_9_SHA256).build();
+        final String executable = initial.getVerifier(tempDir).getExecutable();
         final var cached = MavenIntegrationTestEnvironment.builder()
                 .mavenVersion("3.9.9", MAVEN_3_9_9_SHA256).build();
-        assertEquals(verifier.getExecutable(), cached.getVerifier(tempDir).getExecutable());
-        assertThrows(IllegalStateException.class, () -> MavenIntegrationTestEnvironment.builder()
-                .mavenVersion("3.9.9", "0".repeat(64)).build());
+        assertEquals(executable, cached.getVerifier(tempDir).getExecutable());
+    }
+
+    @Test
+    void rejectsIncorrectChecksumForCachedDistribution() {
+        MavenIntegrationTestEnvironment.builder().mavenVersion("3.9.9", MAVEN_3_9_9_SHA256).build();
+        final var invalidChecksum = MavenIntegrationTestEnvironment.builder().mavenVersion("3.9.9", "0".repeat(64));
+        assertThrows(IllegalStateException.class, invalidChecksum::build);
     }
 
     private static final Path dummyPlugin = Path.of("src", "test", "resources", "dummy-plugin");
