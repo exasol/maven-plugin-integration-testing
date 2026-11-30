@@ -19,6 +19,13 @@ import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MavenIntegrationTestEnvironmentTest {
+    @Test
+    void usesConfiguredMavenHome(@TempDir final Path tempDir) {
+        final Path home = tempDir.resolve("maven");
+        final var environment = MavenIntegrationTestEnvironment.builder().mavenHome(home).build();
+        assertThat(environment.getVerifier(tempDir).getExecutable(), startsWith(home.toAbsolutePath().toString()));
+    }
+
     private static final Path dummyPlugin = Path.of("src", "test", "resources", "dummy-plugin");
     private static File emptyJarFile;
     private static File dummyPluginPom;

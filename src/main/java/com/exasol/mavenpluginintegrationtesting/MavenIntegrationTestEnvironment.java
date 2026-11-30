@@ -24,13 +24,27 @@ public class MavenIntegrationTestEnvironment {
     private static final Logger LOGGER = Logger.getLogger(MavenIntegrationTestEnvironment.class.getName());
     private static Path mavenRepo;
     private static int jacocoAgentCounter = 0;
+    private final Path mavenHome;
 
     /**
      * Create a new instance of {@link MavenIntegrationTestEnvironment}.
+     *
+     * @deprecated Use {@link #builder()} to create a builder and then call {@link MavenIntegrationTestEnvironmentBuilder#build()}.
      */
+    @Deprecated(forRemoval = true, since = "1.2.0")
     public MavenIntegrationTestEnvironment() {
+        this(null);
+    }
+
+    MavenIntegrationTestEnvironment(final Path mavenHome) {
+        this.mavenHome = mavenHome;
         createTemporaryLocalRepositoryIfNotExist();
         printDebuggerWarning();
+    }
+
+    /** @return a builder for the test environment */
+    public static MavenIntegrationTestEnvironmentBuilder builder() {
+        return new MavenIntegrationTestEnvironmentBuilder();
     }
 
     @SuppressWarnings("ResultOfMethodCallIgnored")
@@ -72,7 +86,7 @@ public class MavenIntegrationTestEnvironment {
      * This repository is maintained in a temporary folder of the operating system. By that the plugin is your real
      * local maven repository.
      * </p>
-     * 
+     *
      * @return path of the local test repository
      */
     public Path getLocalMavenRepository() {
@@ -98,15 +112,15 @@ public class MavenIntegrationTestEnvironment {
      * Typically you can use {@link #installPlugin(File, File)}. You need to use this method if the dependency uses a
      * parent pom file.
      * </p>
-     * 
+     *
      * @param pluginJar  path to the plugins jar
      * @param pluginPom  path to the plugins pom file
      * @param artifactId artifact id of the dependency
      * @param groupId    group id of the dependency
      * @param version    version of the dependency
      */
-    public void installPlugin(final File pluginJar, final File pluginPom, String artifactId, String groupId,
-            String version) {
+    public void installPlugin(final File pluginJar, final File pluginPom, final String artifactId, final String groupId,
+            final String version) {
         assertPluginJarExists(pluginJar);
         assertPluginPomExists(pluginPom);
         installPluginInt(pluginJar, pluginPom, artifactId, groupId, version);
@@ -117,7 +131,7 @@ public class MavenIntegrationTestEnvironment {
      * <p>
      * This is useful for installing parent pom files without java code.
      * </p>
-     * 
+     *
      * @param pluginPom pom file
      */
     public void installWithoutJar(final File pluginPom) {
@@ -142,14 +156,16 @@ public class MavenIntegrationTestEnvironment {
      * @param groupId    group id of the dependency
      * @param version    version of the dependency
      */
-    public void installWithoutJar(final File pluginPom, String artifactId, String groupId, String version) {
+    public void installWithoutJar(final File pluginPom, final String artifactId, final String groupId, final String version) {
         assertPluginPomExists(pluginPom);
         installPluginInt(null, pluginPom, artifactId, groupId, version);
     }
 
     private Verifier buildVerifier(final Path projectDirectory) {
         try {
-            return new Verifier(projectDirectory.toFile().getAbsolutePath());
+            final String mavenHomeArg = mavenHome != null ? mavenHome.toAbsolutePath().toString() : null;
+            return new Verifier(projectDirectory.toFile().getAbsolutePath(), null, false,
+                    mavenHomeArg);
         } catch (final VerificationException exception) {
             throw new IllegalStateException(
                     ExaError.messageBuilder("E-MPIT-1").message("Failed to create maven verifier.").toString(),
@@ -184,8 +200,8 @@ public class MavenIntegrationTestEnvironment {
         verifier.setEnvironmentVariable("MAVEN_OPTS", jacocoAgentParameter);
     }
 
-    private void installPluginInt(final File pluginJar, final File pluginPom, String artifactId, String groupId,
-            String version) {
+    private void installPluginInt(final File pluginJar, final File pluginPom, final String artifactId, final String groupId,
+            final String version) {
         uninstallPlugin(groupId, artifactId);
         final Path folderInRepo = getPluginInLocalRepo(groupId, artifactId).resolve(version);
         try {
@@ -205,7 +221,7 @@ public class MavenIntegrationTestEnvironment {
         }
     }
 
-    private void uninstallPlugin(final String groupId, String artifactId) {
+    private void uninstallPlugin(final String groupId, final String artifactId) {
         try {
             deleteDirectory(getPluginInLocalRepo(groupId, artifactId));
         } catch (final IOException exception) {
@@ -214,7 +230,7 @@ public class MavenIntegrationTestEnvironment {
         }
     }
 
-    private Path getPluginInLocalRepo(String groupId, String artifactId) {
+    private Path getPluginInLocalRepo(final String groupId, final String artifactId) {
         return mavenRepo.resolve(groupId.replace(".", "/")).resolve(artifactId);
     }
 
@@ -251,8 +267,8 @@ public class MavenIntegrationTestEnvironment {
      * @throws IOException if deletion failed
      */
     @SuppressWarnings("ResultOfMethodCallIgnored")
-    protected static void deleteDirectory(Path path) throws IOException {
-        if(!Files.exists(path)) {
+    protected static void deleteDirectory(final Path path) throws IOException {
+        if (!Files.exists(path)) {
             return;
         }
         try (var dirStream = Files.walk(path)) {
