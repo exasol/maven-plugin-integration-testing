@@ -20,6 +20,7 @@ Java library for writing integration tests for maven plugins.
 ## Features
 
 * Run tests with isolated local repository (the plugin won't be installed in your default local maven repository)
+* Choose the Maven installation or version used by tests
 * Extract code coverage
 * Debug
 
@@ -70,6 +71,36 @@ private class MyPluginTest {
 For a working example check [`MavenIntegrationTestEnvironmentIT.java`](src/test/java/com/exasol/mavenpluginintegrationtesting/MavenIntegrationTestEnvironmentIT.java).
 
 ### Options
+
+#### Maven version
+
+Use the builder to select an existing Maven installation:
+
+```java
+MavenIntegrationTestEnvironment local = MavenIntegrationTestEnvironment.builder()
+        .mavenHome(Path.of("/opt/apache-maven"))
+        .build();
+```
+
+Alternatively, provide a version and the SHA-256 checksum of its binary ZIP. Maven Wrapper downloads the distribution from Maven Central:
+
+```java
+MavenIntegrationTestEnvironment downloaded = MavenIntegrationTestEnvironment.builder()
+        .mavenVersion("3.9.9", "4ec3f26fb1a692473aea0235c300bd20f0f9fe741947c82c1234cefd76ac3a3c")
+        .build();
+```
+
+To use a different distribution URL, supply its absolute URI and SHA-256 checksum:
+
+```java
+MavenIntegrationTestEnvironment custom = MavenIntegrationTestEnvironment.builder()
+        .mavenDownload(URI.create("https://example.org/apache-maven-bin.zip"), sha256)
+        .build();
+```
+
+Set `sha256` to the 64-character hexadecimal checksum of the ZIP. Downloads are verified during `build()` and cached in `~/.m2/wrapper/dists` by default. The `maven.user.home` system property or `MAVEN_USER_HOME` environment variable changes the Maven user home used for this cache. Cached archives are checked against the supplied checksum before reuse.
+
+Configure one Maven source per builder. With no source, the builder and the no-argument constructor preserve the verifier's default Maven selection.
 
 You can configure the verifier using system properties at runtime. By that you don't need to change your code for example to enable debugging. You simply add a command line parameter to the JVM options of the run command in your IDE. You can also define different run profiles in your IDE (e.g. run with debugging enabled).
 

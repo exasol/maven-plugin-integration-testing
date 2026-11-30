@@ -1,19 +1,20 @@
 # Maven Plugin Integration Testing 2.0.0, released 2026-??-??
 
-Code name:
+Code name: Maven of Your Choice
 
 ## Summary
 
+Integration tests can now run with a selected Maven installation or downloaded distribution. A builder configures the Maven source and verifies downloaded archives with SHA-256.
+
 ## Features
 
-* ISSUE_NUMBER: description
+* #19: Allow selecting a Maven home, version, or distribution URL for integration tests.
 
 ## Dependency Updates
 
 ### Compile Dependency Updates
 
 * Updated `commons-io:commons-io:2.21.0` to `2.22.0`
-* Updated `org.apache.maven.shared:maven-verifier:1.8.0` to `2.0.0`
 * Added `org.apache.maven.wrapper:maven-wrapper:3.3.4`
 * Updated `org.apache.maven:maven-model:3.9.14` to `3.10.2`
 

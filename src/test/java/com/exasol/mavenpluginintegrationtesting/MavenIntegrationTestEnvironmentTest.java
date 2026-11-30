@@ -1,10 +1,10 @@
 package com.exasol.mavenpluginintegrationtesting;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import static com.exasol.mavenpluginintegrationtesting.MavenIntegrationTestEnvironment.COVERAGE_KEY;
+import static com.exasol.mavenpluginintegrationtesting.MavenIntegrationTestEnvironment.DEBUG_KEY;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 import java.io.IOException;
@@ -12,13 +12,21 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
-import static com.exasol.mavenpluginintegrationtesting.MavenIntegrationTestEnvironment.COVERAGE_KEY;
-import static com.exasol.mavenpluginintegrationtesting.MavenIntegrationTestEnvironment.DEBUG_KEY;
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
 
 class MavenIntegrationTestEnvironmentTest {
+    @Test
+    void rejectsInvalidDownloadSettings(@TempDir final Path tempDir) {
+        final var url = java.net.URI.create("https://example.org/maven.zip");
+        assertThrows(IllegalArgumentException.class,
+                () -> MavenIntegrationTestEnvironment.builder().mavenDownload(url, "invalid"));
+        assertThrows(IllegalStateException.class, () -> MavenIntegrationTestEnvironment.builder()
+                .mavenHome(tempDir).mavenDownload(url, "0".repeat(64)));
+        assertThrows(IllegalStateException.class, () -> MavenIntegrationTestEnvironment.builder()
+                .mavenDownload(url, "0".repeat(64)).mavenHome(tempDir));
+    }
+
     @Test
     void usesConfiguredMavenHome(@TempDir final Path tempDir) {
         final Path home = tempDir.resolve("maven");
@@ -35,7 +43,7 @@ class MavenIntegrationTestEnvironmentTest {
     static void beforeAll() throws IOException {
         emptyJarFile = Files.createTempFile("emptyJarFile", "jar").toFile();
         dummyPluginPom = dummyPlugin.resolve("pom.xml").toFile();
-        testEnvironment = new MavenIntegrationTestEnvironment();
+        testEnvironment = MavenIntegrationTestEnvironment.builder().build();
     }
 
     @AfterAll
