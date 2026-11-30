@@ -28,7 +28,8 @@ Integration tests can now run with a selected Maven installation or downloaded d
 
 ### Test Dependency Updates
 
-* Updated `org.junit.jupiter:junit-jupiter-params:5.14.3` to `6.1.3`
+* Removed `org.junit.jupiter:junit-jupiter-params:5.14.3`
+* Added `org.junit.jupiter:junit-jupiter:6.1.3`
 
 ### Plugin Dependency Updates
 

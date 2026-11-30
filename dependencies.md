@@ -13,10 +13,10 @@
 
 ## Test Dependencies
 
-| Dependency                | License                          |
-| ------------------------- | -------------------------------- |
-| [JUnit Jupiter Params][7] | [Eclipse Public License v2.0][8] |
-| [Hamcrest][9]             | [BSD-3-Clause][10]               |
+| Dependency                      | License                          |
+| ------------------------------- | -------------------------------- |
+| [JUnit Jupiter (Aggregator)][7] | [Eclipse Public License v2.0][8] |
+| [Hamcrest][9]                   | [BSD-3-Clause][10]               |
 
 ## Runtime Dependencies
 
