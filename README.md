@@ -98,7 +98,7 @@ MavenIntegrationTestEnvironment custom = MavenIntegrationTestEnvironment.builder
         .build();
 ```
 
-Set `sha256` to the 64-character hexadecimal checksum of the ZIP. Downloads are verified during `build()` and cached in `~/.m2/wrapper/dists` by default. The `maven.user.home` system property or `MAVEN_USER_HOME` environment variable changes the Maven user home used for this cache. Cached archives are checked against the supplied checksum before reuse.
+Set `sha256` to the 64-character hexadecimal checksum of the ZIP. Downloads are verified during `build()` and cached in `~/.m2/wrapper/dists` by default. The `maven.user.home` system property or `MAVEN_USER_HOME` environment variable changes the Maven user home used for this cache. A nonblank system property takes precedence over the environment variable; blank values are ignored. Cached archives are checked against the supplied checksum before reuse.
 
 Configure one Maven source per builder. With no source, the builder and the no-argument constructor preserve the verifier's default Maven selection.
 

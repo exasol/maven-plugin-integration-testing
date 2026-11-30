@@ -4,6 +4,7 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.Comparator;
 import java.util.logging.Logger;
+import java.util.stream.Stream;
 
 import org.apache.maven.it.VerificationException;
 import org.apache.maven.it.Verifier;
@@ -193,13 +194,13 @@ public class MavenIntegrationTestEnvironment {
     }
 
     private void addJacocoAgent(final Verifier verifier) {
-        final var agentPath = Path.of("target", "jacoco-agent", "org.jacoco.agent-runtime.jar").toAbsolutePath();
+        final Path agentPath = Path.of("target", "jacoco-agent", "org.jacoco.agent-runtime.jar").toAbsolutePath();
         if (!agentPath.toFile().exists()) {
             throw new IllegalStateException(ExaError.messageBuilder("E-MPIT-8").message(
                     "Could not find jacoco agent at {{path}}. The agent is exported by the maven-dependency-plugin during build.",
                     agentPath).mitigation("Run `mvn package`.").toString());
         }
-        final var reportPath = Path.of("target", "jacoco-mvn-" + getNextJacocoAgentNumber() + ".exec").toAbsolutePath();
+        final Path reportPath = Path.of("target", "jacoco-mvn-" + getNextJacocoAgentNumber() + ".exec").toAbsolutePath();
         final String jacocoAgentParameter = "-javaagent:" + agentPath + "=output=file,destfile=" + reportPath;
         verifier.setEnvironmentVariable("MAVEN_OPTS", jacocoAgentParameter);
     }
@@ -275,7 +276,7 @@ public class MavenIntegrationTestEnvironment {
         if (!Files.exists(path)) {
             return;
         }
-        try (var dirStream = Files.walk(path)) {
+        try (Stream<Path> dirStream = Files.walk(path)) {
             dirStream
                     .map(Path::toFile)
                     .sorted(Comparator.reverseOrder())

@@ -16,7 +16,9 @@ import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.util.RestoreSystemProperties;
 
+@RestoreSystemProperties
 class MavenDistributionInstallerTest {
     @TempDir
     Path tempDir;
@@ -29,7 +31,7 @@ class MavenDistributionInstallerTest {
     void createDistribution() throws Exception {
         installer = new MavenDistributionInstaller(tempDir.resolve("maven-home"));
         archive = tempDir.resolve("maven.zip");
-        try (var zip = new ZipOutputStream(Files.newOutputStream(archive))) {
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(archive))) {
             zip.putNextEntry(new ZipEntry("apache-maven/bin/mvn"));
             zip.write("#!/bin/sh\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
             zip.closeEntry();
@@ -56,7 +58,7 @@ class MavenDistributionInstallerTest {
     void rejectsIncorrectChecksumOnDownload() {
         final String wrongChecksum = "0".repeat(64);
         final IllegalStateException exception = assertThrows(IllegalStateException.class, () -> installer.install(distribution, wrongChecksum));
-        assertAll(() -> assertThat(exception.getMessage(), equalTo("Failed to install Maven distribution " + distribution)),
+        assertAll(() -> assertThat(exception.getMessage(), startsWith("E-MPIT-9: Failed to install Maven distribution")),
                 () -> assertThat(exception.getCause().getMessage(), startsWith("Failed to validate Maven distribution SHA-256")));
     }
 
@@ -65,17 +67,18 @@ class MavenDistributionInstallerTest {
         installer.install(distribution, checksum);
         final String wrongChecksum = "0".repeat(64);
         final IllegalStateException exception = assertThrows(IllegalStateException.class, () -> installer.install(distribution, wrongChecksum));
-        assertAll(() -> assertThat(exception.getMessage(), equalTo("Failed to install Maven distribution " + distribution)),
+        assertAll(() -> assertThat(exception.getMessage(), startsWith("E-MPIT-9: Failed to install Maven distribution")),
                 () -> assertThat(exception.getCause().getMessage(), startsWith("Failed to validate Maven distribution SHA-256")));
     }
 
     @Test
     void reportsDownloadFailure() throws IOException {
         Files.delete(archive);
-        final IllegalStateException excpetion = assertThrows(IllegalStateException.class,
+        final IllegalStateException exception = assertThrows(IllegalStateException.class,
                 () -> installer.install(distribution, checksum));
-        assertAll(() -> assertTrue(excpetion.getMessage().contains(distribution.toString())),
-                () -> assertThat(excpetion.getCause().getMessage(), containsString("No such file or directory")));
+        assertAll(() -> assertThat(exception.getMessage(), containsString(distribution.toString())),
+                () -> assertThat(exception.getCause().getMessage(), containsString("No such file or directory")),
+                () -> assertThat(exception.getCause(), instanceOf(IOException.class)));
     }
 
     @Test
@@ -87,16 +90,26 @@ class MavenDistributionInstallerTest {
     @Test
     void emptyPropertyUsesDefault() {
         System.setProperty("maven.user.home", "");
-        assertEquals(Path.of(System.getProperty("user.home"), ".m2"), MavenDistributionInstaller.mavenUserHome());
+        final String environment = System.getenv("MAVEN_USER_HOME");
+        final Path expected = environment == null || environment.isBlank()
+                ? Path.of(System.getProperty("user.home"), ".m2")
+                : Path.of(environment);
+        assertEquals(expected, MavenDistributionInstaller.mavenUserHome());
     }
 
     @Test
     void missingPropertyUsesEnvironmentOrDefault() {
         System.clearProperty("maven.user.home");
         final String environment = System.getenv("MAVEN_USER_HOME");
-        final Path expected = environment == null || environment.isEmpty()
+        final Path expected = environment == null || environment.isBlank()
                 ? Path.of(System.getProperty("user.home"), ".m2")
                 : Path.of(environment);
         assertEquals(expected, MavenDistributionInstaller.mavenUserHome());
+    }
+
+    @Test
+    void emptyPropertyFallsBackToEnvironment() {
+        final Path expected = tempDir.resolve("environment");
+        assertEquals(expected, MavenDistributionInstaller.resolveMavenUserHome("", expected.toString(), tempDir));
     }
 }

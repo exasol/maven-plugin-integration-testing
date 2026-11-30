@@ -30,7 +30,7 @@ class MavenIntegrationTestEnvironmentIT {
     })
     void runsPluginWithSelectedMavenVersion(final String version, final String checksum, @TempDir final Path tempDir)
             throws IOException, VerificationException {
-        final var environment = MavenIntegrationTestEnvironment.builder()
+        final MavenIntegrationTestEnvironment environment = MavenIntegrationTestEnvironment.builder()
                 .mavenVersion(version, checksum).build();
         environment.installPlugin(dummyPluginJar, dummyPluginPom);
         writePomFile(tempDir);
@@ -41,10 +41,10 @@ class MavenIntegrationTestEnvironmentIT {
 
     @Test
     void reusesDownloadedDistribution(@TempDir final Path tempDir) {
-        final var initial = MavenIntegrationTestEnvironment.builder()
+        final MavenIntegrationTestEnvironment initial = MavenIntegrationTestEnvironment.builder()
                 .mavenVersion("3.9.9", MAVEN_3_9_9_SHA256).build();
         final String executable = initial.getVerifier(tempDir).getExecutable();
-        final var cached = MavenIntegrationTestEnvironment.builder()
+        final MavenIntegrationTestEnvironment cached = MavenIntegrationTestEnvironment.builder()
                 .mavenVersion("3.9.9", MAVEN_3_9_9_SHA256).build();
         assertEquals(executable, cached.getVerifier(tempDir).getExecutable());
     }
@@ -52,10 +52,10 @@ class MavenIntegrationTestEnvironmentIT {
     @Test
     void rejectsIncorrectChecksumForCachedDistribution() {
         MavenIntegrationTestEnvironment.builder().mavenVersion("3.9.9", MAVEN_3_9_9_SHA256).build();
-        final var invalidChecksum = MavenIntegrationTestEnvironment.builder().mavenVersion("3.9.9", "0".repeat(64));
+        final MavenIntegrationTestEnvironmentBuilder invalidChecksum = MavenIntegrationTestEnvironment.builder().mavenVersion("3.9.9", "0".repeat(64));
         final IllegalStateException exception = assertThrows(IllegalStateException.class, invalidChecksum::build);
         assertAll(
-                () -> assertThat(exception.getMessage(), startsWith("Failed to install Maven distribution ")),
+                () -> assertThat(exception.getMessage(), startsWith("E-MPIT-9: Failed to install Maven distribution ")),
                 () -> assertThat(exception.getCause().getMessage(), startsWith("Failed to validate Maven distribution SHA-256")));
     }
 

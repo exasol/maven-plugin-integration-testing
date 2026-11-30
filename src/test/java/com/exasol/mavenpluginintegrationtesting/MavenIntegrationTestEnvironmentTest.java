@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -126,71 +127,116 @@ class MavenIntegrationTestEnvironmentTest {
     @ParameterizedTest
     @ValueSource(strings = { "4.0.0-rc-7", "4.0.0-beta-5", "4.0.0-alpha-13" })
     void acceptsPrereleaseMavenVersions(final String version) {
-        final var builder = MavenIntegrationTestEnvironment.builder();
+        final MavenIntegrationTestEnvironmentBuilder builder = MavenIntegrationTestEnvironment.builder();
         assertSame(builder, builder.mavenVersion(version, "0".repeat(64)));
     }
 
     @Test
     void rejectsInvalidDownloadChecksum() {
-        final var url = java.net.URI.create("https://example.org/maven.zip");
-        final var builder = MavenIntegrationTestEnvironment.builder();
-        final var exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, "invalid"));
-        assertEquals("Maven distribution SHA-256 checksum must contain exactly 64 hexadecimal characters", exception.getMessage());
+        final URI url = URI.create("https://example.org/maven.zip");
+        final MavenIntegrationTestEnvironmentBuilder builder = MavenIntegrationTestEnvironment.builder();
+        final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, "invalid"));
+        assertThat(exception.getMessage(), startsWith("E-MPIT-17: Maven distribution SHA-256 checksum"));
     }
 
     @Test
     void rejectsNullDownloadChecksum() {
-        final var url = java.net.URI.create("https://example.org/maven.zip");
-        final var builder = MavenIntegrationTestEnvironment.builder();
-        final var exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, null));
-        assertEquals("Maven distribution SHA-256 checksum must not be null", exception.getMessage());
+        final URI url = URI.create("https://example.org/maven.zip");
+        final MavenIntegrationTestEnvironmentBuilder builder = MavenIntegrationTestEnvironment.builder();
+        final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, null));
+        assertThat(exception.getMessage(), startsWith("E-MPIT-13: Maven distribution SHA-256 checksum"));
     }
 
     @Test
     void rejectsRelativeDownloadUrl() {
-        final var url = java.net.URI.create("maven.zip");
-        final var builder = MavenIntegrationTestEnvironment.builder();
+        final URI url = URI.create("maven.zip");
+        final MavenIntegrationTestEnvironmentBuilder builder = MavenIntegrationTestEnvironment.builder();
         final String checksum = "0".repeat(64);
-        final var exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, checksum));
-        assertEquals("Maven distribution URL must be absolute: maven.zip", exception.getMessage());
+        final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, checksum));
+        assertThat(exception.getMessage(), startsWith("E-MPIT-12: Maven distribution URL must be absolute"));
     }
 
     @Test
     void rejectsNullDownloadUrl() {
-        final var builder = MavenIntegrationTestEnvironment.builder();
+        final MavenIntegrationTestEnvironmentBuilder builder = MavenIntegrationTestEnvironment.builder();
         final String checksum = "0".repeat(64);
-        final var exception = assertThrows(NullPointerException.class, () -> builder.mavenDownload(null, checksum));
-        assertEquals("Distribution URL must not be null", exception.getMessage());
+        final NullPointerException exception = assertThrows(NullPointerException.class, () -> builder.mavenDownload(null, checksum));
+        assertThat(exception.getMessage(), startsWith("E-MPIT-16: Distribution URL must not be null"));
     }
 
     @Test
     void rejectsDownloadWhenMavenHomeIsConfigured(@TempDir final Path tempDir) {
-        final var url = java.net.URI.create("https://example.org/maven.zip");
-        final var homeBuilder = MavenIntegrationTestEnvironment.builder().mavenHome(tempDir);
+        final URI url = URI.create("https://example.org/maven.zip");
+        final MavenIntegrationTestEnvironmentBuilder homeBuilder = MavenIntegrationTestEnvironment.builder().mavenHome(tempDir);
         final String checksum = "0".repeat(64);
         assertThrows(IllegalStateException.class, () -> homeBuilder.mavenDownload(url, checksum));
     }
 
     @Test
     void rejectsMavenHomeWhenDownloadIsConfigured(@TempDir final Path tempDir) {
-        final var url = java.net.URI.create("https://example.org/maven.zip");
-        final var downloadBuilder = MavenIntegrationTestEnvironment.builder().mavenDownload(url, "0".repeat(64));
+        final URI url = URI.create("https://example.org/maven.zip");
+        final MavenIntegrationTestEnvironmentBuilder downloadBuilder = MavenIntegrationTestEnvironment.builder().mavenDownload(url, "0".repeat(64));
         assertThrows(IllegalStateException.class, () -> downloadBuilder.mavenHome(tempDir));
     }
 
     @Test
     void rejectsInvalidLongMavenVersion() {
-        final var builder = MavenIntegrationTestEnvironment.builder();
+        final MavenIntegrationTestEnvironmentBuilder builder = MavenIntegrationTestEnvironment.builder();
         final String version = "1.".repeat(10000) + "invalid";
         final String checksum = "0".repeat(64);
         assertThrows(IllegalArgumentException.class, () -> builder.mavenVersion(version, checksum));
     }
 
     @Test
-    void usesConfiguredMavenHome(@TempDir final Path tempDir) {
+    void usesConfiguredMavenHome(@TempDir final Path tempDir) throws IOException {
         final Path home = tempDir.resolve("maven");
-        final var environment = MavenIntegrationTestEnvironment.builder().mavenHome(home).build();
+        Files.createDirectories(home.resolve("bin"));
+        final MavenIntegrationTestEnvironment environment = MavenIntegrationTestEnvironment.builder().mavenHome(home).build();
         assertThat(environment.getVerifier(tempDir).getExecutable(), startsWith(home.toAbsolutePath().toString()));
+    }
+
+    @Test
+    void rejectsSecondDownload() {
+        final URI url = URI.create("https://example.org/maven.zip");
+        final String checksum = "0".repeat(64);
+        final MavenIntegrationTestEnvironmentBuilder builder = MavenIntegrationTestEnvironment.builder().mavenDownload(url, checksum);
+        final IllegalStateException error = assertThrows(IllegalStateException.class, () -> builder.mavenDownload(url, checksum));
+        assertThat(error.getMessage(), startsWith("E-MPIT-10: Only one Maven source may be configured."));
+    }
+
+    @Test
+    void rejectsSecondHome(@TempDir final Path tempDir) {
+        final MavenIntegrationTestEnvironmentBuilder builder = MavenIntegrationTestEnvironment.builder().mavenHome(tempDir);
+        final IllegalStateException error = assertThrows(IllegalStateException.class, () -> builder.mavenHome(tempDir));
+        assertThat(error.getMessage(), startsWith("E-MPIT-10: Only one Maven source may be configured."));
+    }
+
+    @Test
+    void rejectsNullMavenHome() {
+        final MavenIntegrationTestEnvironmentBuilder builder = MavenIntegrationTestEnvironment.builder();
+        final NullPointerException error = assertThrows(NullPointerException.class, () -> builder.mavenHome(null));
+        assertThat(error.getMessage(), startsWith("E-MPIT-15: Maven home must not be null."));
+    }
+
+    @Test
+    void rejectsInvalidMavenVersion() {
+        final MavenIntegrationTestEnvironmentBuilder builder = MavenIntegrationTestEnvironment.builder();
+        final IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> builder.mavenVersion("invalid", "0"));
+        assertThat(error.getMessage(), startsWith("E-MPIT-11: Invalid Maven version:"));
+    }
+
+    @Test
+    void reportsConflictBeforeInvalidVersion(@TempDir final Path tempDir) {
+        final MavenIntegrationTestEnvironmentBuilder builder = MavenIntegrationTestEnvironment.builder().mavenHome(tempDir);
+        final IllegalStateException error = assertThrows(IllegalStateException.class, () -> builder.mavenVersion("bad", "bad"));
+        assertThat(error.getMessage(), startsWith("E-MPIT-10: Only one Maven source may be configured."));
+    }
+
+    @Test
+    void rejectsMavenHomeWithoutBin(@TempDir final Path tempDir) {
+        final MavenIntegrationTestEnvironmentBuilder builder = MavenIntegrationTestEnvironment.builder().mavenHome(tempDir);
+        final IllegalArgumentException error = assertThrows(IllegalArgumentException.class, builder::build);
+        assertThat(error.getMessage(), startsWith("E-MPIT-14: Maven home "));
     }
 
     private void assertPluginIsInstalled(final Path pluginInLocalRepo) {
