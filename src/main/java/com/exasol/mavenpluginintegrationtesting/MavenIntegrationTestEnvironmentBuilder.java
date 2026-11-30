@@ -1,12 +1,9 @@
 package com.exasol.mavenpluginintegrationtesting;
 
 import java.net.URI;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Objects;
-
-import org.apache.maven.wrapper.*;
 
 /**
  * Configures a Maven integration test environment.
@@ -75,28 +72,7 @@ public final class MavenIntegrationTestEnvironmentBuilder {
      * @return the configured test environment
      */
     public MavenIntegrationTestEnvironment build() {
-        return new MavenIntegrationTestEnvironment(distribution == null ? mavenHome : installDistribution());
-    }
-
-    private Path installDistribution() {
-        final String configuredHome = System.getProperty("maven.user.home", System.getenv("MAVEN_USER_HOME"));
-        final Path userHome = configuredHome == null || configuredHome.isEmpty()
-                ? Path.of(System.getProperty("user.home"), ".m2")
-                : Path.of(configuredHome);
-        final WrapperConfiguration config = new WrapperConfiguration();
-        config.setDistribution(distribution);
-        config.setDistributionSha256Sum(checksum);
-        final PathAssembler assembler = new PathAssembler(userHome);
-        final HashAlgorithmVerifier verifier = new HashAlgorithmVerifier();
-        try {
-            final Path zip = assembler.getDistribution(config).getZipFile();
-            if (Files.exists(zip)) {
-                verifier.verify(zip, "distributionSha256Sum", "SHA-256", checksum);
-            }
-            return new Installer(new DefaultDownloader("maven-plugin-integration-testing", "1"), verifier, assembler)
-                    .createDist(config);
-        } catch (final Exception exception) {
-            throw new IllegalStateException("Failed to install Maven distribution " + distribution, exception);
-        }
+        return new MavenIntegrationTestEnvironment(distribution == null ? mavenHome
+                : new MavenDistributionInstaller().install(distribution, checksum));
     }
 }
