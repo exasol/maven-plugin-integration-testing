@@ -20,11 +20,14 @@ class MavenIntegrationTestEnvironmentIT {
     private static final String MAVEN_3_9_9_SHA256 = "4ec3f26fb1a692473aea0235c300bd20f0f9fe741947c82c1234cefd76ac3a3c";
 
     @Test
-    void downloadsAndRunsSelectedVersion(@TempDir final Path tempDir) throws Exception {
+    void downloadsAndRunsSelectedVersion(@TempDir final Path tempDir) throws IOException, VerificationException {
         final var environment = MavenIntegrationTestEnvironment.builder()
                 .mavenVersion("3.9.9", MAVEN_3_9_9_SHA256).build();
+        environment.installPlugin(dummyPluginJar, dummyPluginPom);
+        writePomFile(tempDir);
         final Verifier verifier = environment.getVerifier(tempDir);
-        assertEquals("3.9.9", verifier.getMavenVersion());
+        verifier.executeGoal("com.example:dummy-plugin:hello");
+        verifier.verifyTextInLog("Maven version: 3.9.9");
     }
 
     @Test

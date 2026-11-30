@@ -16,7 +16,7 @@
         <gpg.skip>true</gpg.skip>
     </properties>
     <prerequisites>
-        <maven>3.9.11</maven>
+        <maven>3.9.9</maven>
     </prerequisites>
     <dependencies>
         <dependency>
