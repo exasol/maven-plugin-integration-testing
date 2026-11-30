@@ -2,4 +2,4 @@ error-tags:
   MPIT:
     packages:
       - com.exasol.mavenpluginintegrationtesting
-    highest-index: 8
+    highest-index: 17
