@@ -1,14 +1,17 @@
 package com.exasol.mavenpluginintegrationtesting;
 
-import java.nio.file.Path;
-import java.nio.file.Files;
 import java.net.URI;
-import java.util.Objects;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Objects;
 
 import org.apache.maven.wrapper.*;
 
-/** Configures a Maven integration test environment. */
+/**
+ * Configures a Maven integration test environment.
+ * Use {@link MavenIntegrationTestEnvironment#builder()} to create a new builder.
+ */
 public final class MavenIntegrationTestEnvironmentBuilder {
     private Path mavenHome;
     private URI distribution;
@@ -31,9 +34,11 @@ public final class MavenIntegrationTestEnvironmentBuilder {
         return this;
     }
 
-    /** Select an Apache Maven version and its distribution SHA-256 checksum.
+    /**
+     * Select an Apache Maven version and its distribution SHA-256 checksum.
+     * 
      * @param version Maven version
-     * @param sha256 SHA-256 checksum in hexadecimal
+     * @param sha256  SHA-256 checksum in hexadecimal
      * @return this builder
      */
     public MavenIntegrationTestEnvironmentBuilder mavenVersion(final String version, final String sha256) {
@@ -44,8 +49,10 @@ public final class MavenIntegrationTestEnvironmentBuilder {
                 + version + "/apache-maven-" + version + "-bin.zip"), sha256);
     }
 
-    /** Select a Maven distribution URL and its SHA-256 checksum.
-     * @param url distribution ZIP URL
+    /**
+     * Select a Maven distribution URL and its SHA-256 checksum.
+     * 
+     * @param url    distribution ZIP URL
      * @param sha256 SHA-256 checksum in hexadecimal
      * @return this builder
      */
@@ -74,7 +81,8 @@ public final class MavenIntegrationTestEnvironmentBuilder {
     private Path installDistribution() {
         final String configuredHome = System.getProperty("maven.user.home", System.getenv("MAVEN_USER_HOME"));
         final Path userHome = configuredHome == null || configuredHome.isEmpty()
-                ? Path.of(System.getProperty("user.home"), ".m2") : Path.of(configuredHome);
+                ? Path.of(System.getProperty("user.home"), ".m2")
+                : Path.of(configuredHome);
         final WrapperConfiguration config = new WrapperConfiguration();
         config.setDistribution(distribution);
         config.setDistributionSha256Sum(checksum);
