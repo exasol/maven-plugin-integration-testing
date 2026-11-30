@@ -6,6 +6,10 @@ Code name: Maven of Your Choice
 
 Integration tests can now run with a selected Maven installation or downloaded distribution. A builder configures the Maven source and verifies downloaded archives with SHA-256.
 
+## Breaking Changes
+
+* Java 17 or later is now required.
+
 ## Features
 
 * #19: Allow selecting a Maven home, version, or distribution URL for integration tests.
