@@ -39,7 +39,7 @@ public final class MavenIntegrationTestEnvironmentBuilder {
      * @return this builder
      */
     public MavenIntegrationTestEnvironmentBuilder mavenVersion(final String version, final String sha256) {
-        if (version == null || !version.matches("\\d++(?:\\.\\d++)++(?:-[A-Za-z0-9.]++)?")) {
+        if (version == null || !version.matches("\\d++(?:\\.\\d++)++(?:-[A-Za-z0-9.-]++)?")) {
             throw new IllegalArgumentException("Invalid Maven version: " + version);
         }
         return mavenDownload(URI.create("https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/"

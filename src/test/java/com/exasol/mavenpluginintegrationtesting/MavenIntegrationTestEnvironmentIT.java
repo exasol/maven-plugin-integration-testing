@@ -13,21 +13,29 @@ import org.apache.maven.it.Verifier;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import com.exasol.errorreporting.ExaError;
 
 class MavenIntegrationTestEnvironmentIT {
     private static final String MAVEN_3_9_9_SHA256 = "4ec3f26fb1a692473aea0235c300bd20f0f9fe741947c82c1234cefd76ac3a3c";
+    private static final String MAVEN_4_RC7_SHA256 = "6ef648cbd5d06c4669fb43256b2fd03954019d97ab4f42fdfaa0a2d46ede9f2e";
 
-    @Test
-    void downloadsAndRunsSelectedVersion(@TempDir final Path tempDir) throws IOException, VerificationException {
+    @ParameterizedTest
+    @CsvSource({
+            "3.9.9, " + MAVEN_3_9_9_SHA256,
+            "4.0.0-rc-7, " + MAVEN_4_RC7_SHA256
+    })
+    void runsPluginWithSelectedMavenVersion(final String version, final String checksum, @TempDir final Path tempDir)
+            throws IOException, VerificationException {
         final var environment = MavenIntegrationTestEnvironment.builder()
-                .mavenVersion("3.9.9", MAVEN_3_9_9_SHA256).build();
+                .mavenVersion(version, checksum).build();
         environment.installPlugin(dummyPluginJar, dummyPluginPom);
         writePomFile(tempDir);
         final Verifier verifier = environment.getVerifier(tempDir);
         verifier.executeGoal("com.example:dummy-plugin:hello");
-        verifier.verifyTextInLog("Maven version: 3.9.9");
+        verifier.verifyTextInLog("Maven version: " + version);
     }
 
     @Test
@@ -69,8 +77,10 @@ class MavenIntegrationTestEnvironmentIT {
         testEnvironment.installPlugin(dummyPluginJar, dummyPluginPom);
         writePomFile(tempDir);
         final Verifier verifier = testEnvironment.getVerifier(tempDir);
+        final String mavenVersion = verifier.getMavenVersion();
         verifier.executeGoal("com.example:dummy-plugin:hello");
         verifier.verifyTextInLog("Hello World!");
+        verifier.verifyTextInLog("Maven version: " + mavenVersion);
     }
 
     private void writePomFile(final Path tempDir) throws IOException {

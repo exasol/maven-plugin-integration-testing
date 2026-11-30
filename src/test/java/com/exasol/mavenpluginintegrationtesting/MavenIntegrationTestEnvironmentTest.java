@@ -14,8 +14,18 @@ import java.util.Map;
 
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class MavenIntegrationTestEnvironmentTest {
+
+    @ParameterizedTest
+    @ValueSource(strings = { "4.0.0-rc-7", "4.0.0-beta-5", "4.0.0-alpha-13" })
+    void acceptsPrereleaseMavenVersions(final String version) {
+        final var builder = MavenIntegrationTestEnvironment.builder();
+        assertSame(builder, builder.mavenVersion(version, "0".repeat(64)));
+    }
+
     @Test
     void rejectsInvalidDownloadChecksum() {
         final var url = java.net.URI.create("https://example.org/maven.zip");
