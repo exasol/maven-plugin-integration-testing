@@ -1,7 +1,8 @@
 package com.exasol.mavenpluginintegrationtesting;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 import java.io.IOException;
@@ -52,7 +53,10 @@ class MavenIntegrationTestEnvironmentIT {
     void rejectsIncorrectChecksumForCachedDistribution() {
         MavenIntegrationTestEnvironment.builder().mavenVersion("3.9.9", MAVEN_3_9_9_SHA256).build();
         final var invalidChecksum = MavenIntegrationTestEnvironment.builder().mavenVersion("3.9.9", "0".repeat(64));
-        assertThrows(IllegalStateException.class, invalidChecksum::build);
+        final IllegalStateException exception = assertThrows(IllegalStateException.class, invalidChecksum::build);
+        assertAll(
+                () -> assertThat(exception.getMessage(), startsWith("Failed to install Maven distribution ")),
+                () -> assertThat(exception.getCause().getMessage(), startsWith("Failed to validate Maven distribution SHA-256")));
     }
 
     private static final Path dummyPlugin = Path.of("src", "test", "resources", "dummy-plugin");
