@@ -33,7 +33,7 @@ public final class MavenIntegrationTestEnvironmentBuilder {
 
     /**
      * Select an Apache Maven version and its distribution SHA-256 checksum.
-     * 
+     *
      * @param version Maven version
      * @param sha256  SHA-256 checksum in hexadecimal
      * @return this builder
@@ -48,7 +48,7 @@ public final class MavenIntegrationTestEnvironmentBuilder {
 
     /**
      * Select a Maven distribution URL and its SHA-256 checksum.
-     * 
+     *
      * @param url    distribution ZIP URL
      * @param sha256 SHA-256 checksum in hexadecimal
      * @return this builder
@@ -58,8 +58,14 @@ public final class MavenIntegrationTestEnvironmentBuilder {
             throw new IllegalStateException("Only one Maven source may be configured");
         }
         Objects.requireNonNull(url, "Distribution URL must not be null");
-        if (!url.isAbsolute() || sha256 == null || !sha256.matches("[a-fA-F0-9]{64}")) {
-            throw new IllegalArgumentException("An absolute URL and SHA-256 checksum are required");
+        if (!url.isAbsolute()) {
+            throw new IllegalArgumentException("Maven distribution URL must be absolute: " + url);
+        }
+        if (sha256 == null) {
+            throw new IllegalArgumentException("Maven distribution SHA-256 checksum must not be null");
+        }
+        if (!sha256.matches("[a-fA-F0-9]{64}")) {
+            throw new IllegalArgumentException("Maven distribution SHA-256 checksum must contain exactly 64 hexadecimal characters");
         }
         this.distribution = url;
         this.checksum = sha256.toLowerCase(Locale.ROOT);
@@ -72,7 +78,7 @@ public final class MavenIntegrationTestEnvironmentBuilder {
      * @return the configured test environment
      */
     public MavenIntegrationTestEnvironment build() {
-        return new MavenIntegrationTestEnvironment(distribution == null ? mavenHome
-                : new MavenDistributionInstaller().install(distribution, checksum));
+        final Path home = distribution == null ? mavenHome : new MavenDistributionInstaller().install(distribution, checksum);
+        return new MavenIntegrationTestEnvironment(home);
     }
 }

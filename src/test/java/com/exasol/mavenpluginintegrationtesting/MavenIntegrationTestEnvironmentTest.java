@@ -30,7 +30,33 @@ class MavenIntegrationTestEnvironmentTest {
     void rejectsInvalidDownloadChecksum() {
         final var url = java.net.URI.create("https://example.org/maven.zip");
         final var builder = MavenIntegrationTestEnvironment.builder();
-        assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, "invalid"));
+        final var exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, "invalid"));
+        assertEquals("Maven distribution SHA-256 checksum must contain exactly 64 hexadecimal characters", exception.getMessage());
+    }
+
+    @Test
+    void rejectsNullDownloadChecksum() {
+        final var url = java.net.URI.create("https://example.org/maven.zip");
+        final var builder = MavenIntegrationTestEnvironment.builder();
+        final var exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, null));
+        assertEquals("Maven distribution SHA-256 checksum must not be null", exception.getMessage());
+    }
+
+    @Test
+    void rejectsRelativeDownloadUrl() {
+        final var url = java.net.URI.create("maven.zip");
+        final var builder = MavenIntegrationTestEnvironment.builder();
+        final String checksum = "0".repeat(64);
+        final var exception = assertThrows(IllegalArgumentException.class, () -> builder.mavenDownload(url, checksum));
+        assertEquals("Maven distribution URL must be absolute: maven.zip", exception.getMessage());
+    }
+
+    @Test
+    void rejectsNullDownloadUrl() {
+        final var builder = MavenIntegrationTestEnvironment.builder();
+        final String checksum = "0".repeat(64);
+        final var exception = assertThrows(NullPointerException.class, () -> builder.mavenDownload(null, checksum));
+        assertEquals("Distribution URL must not be null", exception.getMessage());
     }
 
     @Test
