@@ -31,7 +31,7 @@ public class MavenIntegrationTestEnvironment {
      *
      * @deprecated Use {@link #builder()} to create a builder and then call {@link MavenIntegrationTestEnvironmentBuilder#build()}.
      */
-    @Deprecated(forRemoval = true, since = "1.2.0")
+    @Deprecated(forRemoval = true, since = "2.0.0")
     public MavenIntegrationTestEnvironment() {
         this(null);
     }
